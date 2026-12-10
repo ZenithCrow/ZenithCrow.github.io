@@ -1,8 +1,16 @@
+body {
+    margin: 0;
+}
+
 .image-gallery {
     display: block;
     column-count: 2;
     column-gap: 4rem;
     margin: 4rem;
+
+    &.art-showcase {
+        margin: 0;
+    }
 
     & > .art-container {
         width: 100%;
