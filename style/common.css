@@ -92,19 +92,23 @@ a {
 }
 
 .frame {
-    position: absolute;
-    border: var(--casual-border) solid var(--primary-color);
-    width: 100%;
-    height: 100%;
+    &::before, &::after {
+        position: absolute;
+        border: var(--casual-border) solid var(--primary-color);
+    }
+    /* width: 100%; */
+    /* height: 100%; */
 
-    &.frame-top-left {
+    &.frame-top-left::before {
+        content: "";
         border-bottom: none;
         border-right: none;
         top: 0;
         left: 0;
     }
 
-    &.frame-bottom-right {
+    &.frame-bottom-right::after {
+        content: "";
         border-top: none;
         border-left: none;
         bottom: 0;
@@ -124,7 +128,7 @@ a {
         height: 100%;
     }
 
-    .frame {
+    .frame::before, .frame::after {
         width: 4rem;
         height: 4rem;
     }
