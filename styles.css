@@ -18,7 +18,7 @@ main {
     height: 100%;
 }
 
-@media (max-width: 1250px) {
+@media (max-width: 1000px) {
     main {
         height: auto;
     }
