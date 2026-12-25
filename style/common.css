@@ -3,43 +3,51 @@
     --casual-border: 2px;
 
     --bg-color: #101010;
-    --text-color: #ffffff;
+    --bg-secondary: #232323;
+    --bg-compl-accent: #231c28;
+    --text-color: #cfcfcf;
     --primary-color: #d4a54f;
     --primary-color-compl: #9382ff;
 }
 
 @font-face {
     font-family: ShareTechMono;
-    src: url(/assets/fonts/Share_Tech_Mono/ShareTechMono-Regular.ttf);
+    src: url("/assets/fonts/Share_Tech_Mono/ShareTechMono-Regular.ttf");
 }
 
 @font-face {
     font-family: HackNerdMono;
-    src: url(/assets/fonts/HackNerdRegular/HackNerdFontMono-Regular.ttf);
+    src: url("/assets/fonts/HackNerdRegular/HackNerdFontMono-Regular.ttf");
+}
+
+@font-face {
+    font-family: JetBrainsMono;
+    font-style: normal;
+    src: url("/assets/fonts/JetBrainsMono/JetBrainsMono[wght].ttf")
+}
+
+@font-face {
+    font-family: JetBrainsMono;
+    font-style: italic;
+    src: url("/assets/fonts/JetBrainsMono/JetBrainsMono-Italic[wght].ttf")
 }
 
 body {
-    font-family: ShareTechMono;
+    font-family: ShareTechMono, monospace;
     background-color: var(--bg-color);
     color: var(--text-color);
-    font-size: 18px;
 }
 
-strong, b {
+strong, b, h1, h2, h3 {
     color: var(--primary-color);
 }
 
-h1, h2, h3 {
-    color: var(--primary-color);
+:is(h1, h2, h3).heading-center {
     text-align: center;
 }
 
 h1 {
-    font-size: 3rem;
-}
-
-h2 {
-    font-size: 2rem;
+    text-align: center;
 }
 
 ul {
@@ -132,4 +140,10 @@ a {
         width: 4rem;
         height: 4rem;
     }
+}
+
+.alt-heading {
+    color: var(--primary-color);
+    margin-bottom: 2rem;
+    text-align: center;
 }
