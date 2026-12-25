@@ -1,0 +1,63 @@
+body {
+    margin: 0;
+    padding: 2em
+}
+
+main {
+    background-color: var(--bg-color);
+    width: 1000px;
+    display: block;
+    margin: 0 auto;
+    padding: 2em;
+    border: 2px solid var(--primary-color);
+}
+
+.heading-inline {
+    display: inline;
+    margin-right: 1em;
+
+    & + * {
+        display: inline;
+    }
+}
+
+p {
+    text-align: justify;
+}
+
+img, svg {
+    display: block;
+    margin: auto;
+}
+
+pre.code-block {
+    width: calc(100% - 2em);
+    margin: 1em;
+    overflow-x: scroll;
+    font-family: JetBrainsMono;
+}
+
+.inline-snippet {
+    background-color: #282840;
+    color: var(--primary-color);
+    padding: 5px;
+    border-radius: 5px;
+    /* font-family: HackNerdMono; */
+}
+
+@media(max-width: 1150px) {
+    body {
+        font-size: 0.9em;
+        padding: 1em;
+    }
+
+    main {
+        margin: initial;
+        width: unset;
+        padding: 1em;
+    }
+
+    pre.code-block {
+        font-size: 0.8rem;
+    }
+}

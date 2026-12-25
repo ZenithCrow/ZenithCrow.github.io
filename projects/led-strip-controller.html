@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LED strip controller</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link href="/style/common.css" rel="stylesheet" type="text/css">
+    <link href="/style/projects.css" rel="stylesheet" type="text/css">
+</head>
+<body>
+    <main>
+        <article>
+            <h1>Custom 5V LED strip controller using RPI Pico 2</h1>
+            <p style="text-align: right;">by <b>Zenithcrow</b>, 20. 12. 2026</p>
+            <h2 class="heading-inline">Context/diary entry</h2><a href="#endyap">skip this yap</a>
+            <p>
+                Having started my whimsy uni era, I was going to have a first look at my dorm room/cell,
+                full of anticipation, because this was going to be my alt home for a few years - I hope.? Worn and creaking door, failing to give an inpression of being able to
+                secure a safe space, was really the only blemish of an otherwise ok-looking room. Small, yes, there was no other option. I had been "doomed" to take this one.
+                It was affordable, on the other hand, even more so, since I had a groommate (great roommate).
+            </p>
+            <p>
+                Bare white walls were seeking to be decorated. Most of the space was eaten up by storage furniture and beds. Those looked new, so hopefully no bed bugs.
+            </p>
+            <p>
+                Sometimes, I got the chance to see how other people had organized their rooms, often with pieces of greenery. Well, that is not viable with me,
+                I would forget to water them and leave them wither. Another popular choice of some cozier rooms were wall hanging posters, which my groommate almost instantly filled
+                his wall with. I have yet to put something on mine. I have ideas, but none of them have triggered the action, leaving my wall side empty (as of December 2026).
+            </p>
+            <p>
+                The one thing I hadn't expected our bare room to come preloaded with was this LED strip. I had been thinking about buying one so this took me by surprise.
+                It was one of the lower end ones, with the individual color dots spread out with quite some space in between. The catch was, it completely lacked the controller
+                and adapter. I'm very curious how these separate parts will be of use to the person who took those with them, but not the strip? Fair enough though, the strip clung to the wall
+                and tearing it off would bring pieces of the plastering with it<span class="three-dots">...</span>
+            </p>
+            <p>
+                The strip was a part of the room, a legacy of a past inhibitant. It would be a shame not to bring it to life.
+                However, I had no idea what controller + adapter to buy. It was really a noname LED strip and I wanted to avoid buying the missing parts if a brand new LED strip was cheaper.
+                But in that case, this one would still end up being unused.
+            </p>
+            <h2 id="endyap">yap Σ</h2>
+            <p>
+                Summed up, this is what led me to make my own controller for this LED strip. It would fix a lot of flaws the commercial controllers with remotes had. If you ignore the part that
+                my custom controller doesn't come with a remote, with this solution you'd get more precise color control, custom color modes, even color correction (if that is a problem - with this one yes),
+                or you could make it an IoT thingy. Seriously, I don't get why most of the LED strips I've come across don't let you control the color via a e.g. color wheel on the remote,
+                and instead focus on giving you a ton of color "preset" buttons<span class="three-dots">...</span>
+            </p>
+            <h2>Short characteristics</h2>
+            <p>
+                The strip was rated at 5 volts, and from what I gathered on the internet, many of the more powerful strips are 12V or even 24V, so this one was purely for ambient lighting.
+                It had common supply rail and three "output" pins. Sinking these lights up the corresponding color rail. This is probably a very poorly worded explanation of the pin
+                configuration.
+            </p>
+            <p>
+                The fact that it ran on 5V was good news, cause I would't have to buy an adapter, I could just grab an unused usb power brick. I tested it this way using a ripped
+                apart usb cable and confirmed it indeed works, which I had up until then only asserted as true. The strip ended with a male connector, the pins seemed to be spaced following the common standard,
+                but they were awfully short - more like the side of a header that's supposed to be soldered to the pcb. The individual color rails consumed roughly 0.2A each.
+            </p>
+            <h2>The hardware</h2>
+            <p>
+                Since the first moment, I had planned to use a microcontroller to build this (macro) controller. The hardcore hardware people would be pretty dissapointed in me, but hear me out.
+                My intention with the LED strip was to turn it into an IoT device, connect it to the droom (dorm room) server (another thing we have there, poof) named Fridrich and *securely* expose
+                an endpoint to control the ambient lighting of the room remotely, without using a remote. Sidenote, this endpointy implementation would result in a few simplifications
+                on the controller software side. For example, one would only have to implement static colors. The mode (flash, strobe, ) would then be done via spamming the endpoint.
+            </p>
+            <p>
+                I really want to make a purely hardware device requiring no code whatsoever in the future. For instance, using the NE555 timer to generate PWM signal to drive this strip
+                would have been a good application and I would have gone for it if not for the IoT part of the controller I had in mind. Even though I was gonna utilize a microcontroller as the signal generator,
+                a bit of hardware still needed to be put into place, nothing complicated really.
+            <p>
+            </p>
+                The microcontroller's gpio pins are nowhere near able to satisfy the current-hungry color channels. From that point up, I had already decided to employ a Rpi Pico 2, 
+                because I had been familiar with it for a while. It only outputs 3.3V digital on its gpios though. I found this N-channel MOSFET which should safely by able to deliver
+                1 amp at 3.3V gate to source. The gate is also connected to ground via a sufficiently large resistor to give it ground reference when the gpio is floating (pico booting).
+            </p>
+            <svg width="340" height="280"><use href="/assets/projects/led-strip-controller/color-switch.svg#circuit"></use></svg>
+            <h2>Softer ware</h2>
+            <p>
+                I meant my familiarity with the microcontroller in a software sense, I had used it a few times before. It has a really nice C/C++ sdk and the chip datasheet
+                also includes a lot of example code for peripherals. However, I had also stumbled upon Microzig, a toolbox aimed at microcontrollers utilizing my current favorite
+                programming language: Zig. And since the controller for a LED strip was not a complicated piece of software, I decided to try it out.
+            </p>
+            <p>
+                One of Zig's biggest advantages (and drawbacks at the sime) is the build system which makes use of the language itself to "imperatively" code your build process.
+                As the comments in the init build file suggest, it is not imperative and actually composes a graph. It is a lot more readable for me than CMake, which the Pico sdk uses.
+                Not having to learn a pseudo-language for the build process is great.
+            </p>
+            <p>
+                Microzig worked out of the box. Just type "zig build" and it pulls all its dependencies (Zig doesn't have a package repository and downloads the source 
+                from the specified urls), builds them and is able to output the required binary format right away. I really like this stack, because, on top of that, Pico enters
+                mass storage mode when you press the bootsel button and connect it via USB, and all you need to do to flash a program is just drag and drop the binary, 
+                it doesn't need any separate flasher. I just love this. The C/C++ stack worked pretty well, but only in its contained vscode extension, which took extremely long to download
+                the sdk for some reason. I don't use vscode anymore. Without it, you need to set up the sdk yourself. It's nothing tedious, I just want to glaze the Microzig project
+                for a little bit of time.
+            </p>
+            <!-- abomination from nvim lspToHtml -->
+            <pre class="code-block" style="color: #bfbdb6;">
+<span style="color:#ff8f40">const</span> <span style="color:#59c2ff">std</span> <span style="color:#f29668">=</span> <span style="color:#f07178">@import</span>(<span style="color:#aad94c">"std"</span>);
+
+<span style="color:#ff8f40">const</span> <span style="color:#59c2ff">microzig</span> <span style="color:#f29668">=</span> <span style="color:#f07178">@import</span>(<span style="color:#aad94c">"microzig"</span>);
+<span style="color:#ff8f40">const</span> <span style="color:#59c2ff">rp2xxx</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#59c2ff">hal</span>;
+<span style="color:#ff8f40">const</span> <span style="color:#59c2ff">time</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">time</span>;
+<span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">panic</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#59c2ff">panic</span>;
+
+<span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">std_options</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#ffb454">std_options</span>(.{});
+
+<span style="color:#ff8f40">comptime</span> {
+    <span style="color:#636a72;font-style:italic">_</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#ffb454">export_startup</span>();
+}
+
+<span style="color:#636a72;font-style:italic">//</span> <span style="color:#636a72;font-style:italic">Compile-time</span> <span style="color:#636a72;font-style:italic">pin</span> <span style="color:#636a72;font-style:italic">configuration</span>
+<span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">pin_config</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pins</span>.<span style="color:#59c2ff">GlobalConfiguration</span>{
+    .<span style="color:#bfbdb6">GPIO18</span> <span style="color:#f29668">=</span> .{
+        .<span style="color:#bfbdb6">name</span> <span style="color:#f29668">=</span> <span style="color:#aad94c">"blue"</span>,
+        .<span style="color:#bfbdb6">direction</span> <span style="color:#f29668">=</span> .<span style="color:#d2a6ff">out</span>,
+    },
+    .<span style="color:#bfbdb6">GPIO19</span> <span style="color:#f29668">=</span> .{
+        .<span style="color:#bfbdb6">name</span> <span style="color:#f29668">=</span> <span style="color:#aad94c">"red"</span>,
+        .<span style="color:#bfbdb6">direction</span> <span style="color:#f29668">=</span> .<span style="color:#d2a6ff">out</span>,
+    },
+    .<span style="color:#bfbdb6">GPIO20</span> <span style="color:#f29668">=</span> .{
+        .<span style="color:#bfbdb6">name</span> <span style="color:#f29668">=</span> <span style="color:#aad94c">"green"</span>,
+        .<span style="color:#bfbdb6">direction</span> <span style="color:#f29668">=</span> .<span style="color:#d2a6ff">out</span>,
+    },
+};
+
+<span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>);
+
+<span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">fn</span> <span style="color:#ffb454">main</span>() <span style="color:#59c2ff">noreturn</span> {
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">pins</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pin_config</span>.<span style="color:#ffb454">apply</span>();
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">red:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">red</span>;
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">green:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">green</span>;
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">blue</span>;
+
+    <span style="color:#bfbdb6">red</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
+    <span style="color:#bfbdb6">blue</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
+    <span style="color:#bfbdb6">green</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
+
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">blue</span>));
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue_red_pwm</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">blue_pwm</span>;
+    <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_wrap</span>(<span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">-</span> <span style="color:#d2a6ff">1</span>);
+    <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_clk_div</span>(.{ .<span style="color:#bfbdb6">frac</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">0</span>, .<span style="color:#bfbdb6">int</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>) });
+    <span style="color:#bfbdb6">blue_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
+
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">red_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">red</span>));
+    <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">debug</span>.<span style="color:#ffb454">assert</span>(<span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#bfbdb6">slice_number</span> <span style="color:#f29668">==</span> <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#bfbdb6">slice_number</span>);
+    <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
+
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">green_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">green</span>));
+    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_wrap</span>(<span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">-</span> <span style="color:#d2a6ff">1</span>);
+    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_clk_div</span>(.{ .<span style="color:#bfbdb6">frac</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">0</span>, .<span style="color:#bfbdb6">int</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>) });
+    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
+
+    <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();
+    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();
+
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">step_ms</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">20</span>;
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">period_ms</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">20000</span>;
+    <span style="color:#ff8f40">var</span> <span style="color:#bfbdb6">time_ms:</span> <span style="color:#59c2ff">u32</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">0</span>;
+
+    <span style="color:#ff8f40">while</span> (<span style="color:#d2a6ff">true</span>) {
+        <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">phi</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">2</span> <span style="color:#f29668">*</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#bfbdb6">pi</span> <span style="color:#f29668">*</span> <span style="color:#f07178">@as</span>(<span style="color:#59c2ff">f32</span>, <span style="color:#f07178">@floatFromInt</span>(<span style="color:#bfbdb6">time_ms</span>)) <span style="color:#f29668">/</span> <span style="color:#f07178">@as</span>(<span style="color:#59c2ff">f32</span>, <span style="color:#f07178">@floatFromInt</span>(<span style="color:#bfbdb6">period_ms</span>));
+        <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#f07178">@round</span>(<span style="color:#d2a6ff">255</span> <span style="color:#f29668">*</span> (<span style="color:#f07178">@sin</span>(<span style="color:#bfbdb6">phi</span>) <span style="color:#f29668">+</span> <span style="color:#d2a6ff">1</span>) <span style="color:#f29668">/</span> <span style="color:#d2a6ff">2</span>));
+        <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#f07178">@round</span>(<span style="color:#d2a6ff">255</span> <span style="color:#f29668">*</span> (<span style="color:#f07178">@sin</span>(<span style="color:#bfbdb6">phi</span> <span style="color:#f29668">+</span> <span style="color:#d2a6ff">2</span> <span style="color:#f29668">/</span> <span style="color:#d2a6ff">3</span> <span style="color:#f29668">*</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#bfbdb6">pi</span>) <span style="color:#f29668">+</span> <span style="color:#d2a6ff">1</span>) <span style="color:#f29668">/</span> <span style="color:#d2a6ff">2</span>));
+        <span style="color:#bfbdb6">blue_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#f07178">@round</span>(<span style="color:#d2a6ff">255</span> <span style="color:#f29668">*</span> (<span style="color:#f07178">@sin</span>(<span style="color:#bfbdb6">phi</span> <span style="color:#f29668">+</span> <span style="color:#d2a6ff">4</span> <span style="color:#f29668">/</span> <span style="color:#d2a6ff">3</span> <span style="color:#f29668">*</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#bfbdb6">pi</span>) <span style="color:#f29668">+</span> <span style="color:#d2a6ff">1</span>) <span style="color:#f29668">/</span> <span style="color:#d2a6ff">2</span>));
+
+        <span style="color:#bfbdb6">time_ms</span> <span style="color:#f29668">=</span> (<span style="color:#bfbdb6">time_ms</span> <span style="color:#f29668">+</span> <span style="color:#bfbdb6">step_ms</span>) <span style="color:#f29668">%</span> <span style="color:#bfbdb6">period_ms</span>;
+        <span style="color:#59c2ff">time</span>.<span style="color:#ffb454">sleep_ms</span>(<span style="color:#bfbdb6">step_ms</span>);
+    }
+}
+            </pre>
+        </article>
+    </main>
+    <script src="/script/three-dots.js"></script>
+</body>
+</html>
