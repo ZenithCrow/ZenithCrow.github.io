@@ -68,48 +68,66 @@
                 I really want to make a purely hardware device requiring no code whatsoever in the future. For instance, using the NE555 timer to generate PWM signal to drive this strip
                 would have been a good application and I would have gone for it if not for the IoT part of the controller I had in mind. Even though I was gonna utilize a microcontroller as the signal generator,
                 a bit of hardware still needed to be put into place, nothing complicated really.
-            <p>
             </p>
+            <p>
                 The microcontroller's gpio pins are nowhere near able to satisfy the current-hungry color channels. From that point up, I had already decided to employ a Rpi Pico 2, 
                 because I had been familiar with it for a while. It only outputs 3.3V digital on its gpios though. I found this N-channel MOSFET which should safely by able to deliver
                 1 amp at 3.3V gate to source. The gate is also connected to ground via a sufficiently large resistor to give it ground reference when the gpio is floating (pico booting).
             </p>
             <svg width="340" height="280"><use href="/assets/projects/led-strip-controller/color-switch.svg#circuit"></use></svg>
+            <p>
+                For convenience, the whole controller was gonna be powered through the micro USB port on the Pico. VBUS (pin 40) is directly connected to the 5V power rail from the USB, and that could
+                be easily used as the source for LED strip as well.
+            </p>
             <h2>Softer ware</h2>
             <p>
                 I meant my familiarity with the microcontroller in a software sense, I had used it a few times before. It has a really nice C/C++ sdk and the chip datasheet
-                also includes a lot of example code for peripherals. However, I had also stumbled upon Microzig, a toolbox aimed at microcontrollers utilizing my current favorite
+                also includes a lot of example code for peripherals. However, I had also stumbled upon Microzig, a toolbox aimed at microcontrollers featuring my current favorite
                 programming language: Zig. And since the controller for a LED strip was not a complicated piece of software, I decided to try it out.
             </p>
             <p>
-                One of Zig's biggest advantages (and drawbacks at the sime) is the build system which makes use of the language itself to "imperatively" code your build process.
+                One of Zig's biggest advantages (and drawbacks at the sime) is the build system. It makes use of the language itself to "imperatively" code your build process.
                 As the comments in the init build file suggest, it is not imperative and actually composes a graph. It is a lot more readable for me than CMake, which the Pico sdk uses.
                 Not having to learn a pseudo-language for the build process is great.
             </p>
             <p>
                 Microzig worked out of the box. Just type "zig build" and it pulls all its dependencies (Zig doesn't have a package repository and downloads the source 
-                from the specified urls), builds them and is able to output the required binary format right away. I really like this stack, because, on top of that, Pico enters
+                from the specified urls), builds them and is able to output the required binary format right away (uf2 in this case). I really like this stack, because, on top of that, Pico enters
                 mass storage mode when you press the bootsel button and connect it via USB, and all you need to do to flash a program is just drag and drop the binary, 
                 it doesn't need any separate flasher. I just love this. The C/C++ stack worked pretty well, but only in its contained vscode extension, which took extremely long to download
                 the sdk for some reason. I don't use vscode anymore. Without it, you need to set up the sdk yourself. It's nothing tedious, I just want to glaze the Microzig project
                 for a little bit of time.
             </p>
-            <!-- abomination from nvim lspToHtml -->
-            <pre class="code-block" style="color: #bfbdb6;">
+            <p>
+                Microzig has HAL support for a lot of microcontrollers, but the Rpi Pico series has by far the best support. 
+            </p>
+            <p>
+                All code below is one main.zig file gradually unfolded. I didn't want to insert my comments directly into the code, because I would have to care about line breaks. Instead I split
+                the file into blocks with comments, <span class="highlight">highlighting</span> lines that directly relate to the comment when it doesn't cover the whole block.
+            </p>
+            <p>
+                For starters, we need to override std options with microzig defaults. As far as I know, this makes the default log function a noop as the std implementation would fail to compile
+                on a freestanging target, it doesn't touch the other options. One can of course provide their own log function. Similar to this, the default panic gets overridden as well. And finally, microzig needs to export its
+                own chip specific start routine that will call main.
+            </p>
+            <!-- code block abominations from nvim lspToHtml - TODO: make it class-styled -->
+            <pre class="code-block">
 <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">std</span> <span style="color:#f29668">=</span> <span style="color:#f07178">@import</span>(<span style="color:#aad94c">"std"</span>);
 
 <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">microzig</span> <span style="color:#f29668">=</span> <span style="color:#f07178">@import</span>(<span style="color:#aad94c">"microzig"</span>);
 <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">rp2xxx</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#59c2ff">hal</span>;
 <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">time</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">time</span>;
-<span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">panic</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#59c2ff">panic</span>;
+<span class=highlight><span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">const</span> <span style="color:#59c2ff">panic</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#59c2ff">panic</span>;
 
 <span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">std_options</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#ffb454">std_options</span>(.{});
 
 <span style="color:#ff8f40">comptime</span> {
     <span style="color:#636a72;font-style:italic">_</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">microzig</span>.<span style="color:#ffb454">export_startup</span>();
-}
-
-<span style="color:#636a72;font-style:italic">//</span> <span style="color:#636a72;font-style:italic">Compile-time</span> <span style="color:#636a72;font-style:italic">pin</span> <span style="color:#636a72;font-style:italic">configuration</span>
+}</span></pre>
+            <p>
+                I've chosen GPIOs 18, 19, 20. Every const in global scope is compile-time. 
+            </p>
+            <pre class="code-block">
 <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">pin_config</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pins</span>.<span style="color:#59c2ff">GlobalConfiguration</span>{
     .<span style="color:#bfbdb6">GPIO18</span> <span style="color:#f29668">=</span> .{
         .<span style="color:#bfbdb6">name</span> <span style="color:#f29668">=</span> <span style="color:#aad94c">"blue"</span>,
@@ -123,28 +141,47 @@
         .<span style="color:#bfbdb6">name</span> <span style="color:#f29668">=</span> <span style="color:#aad94c">"green"</span>,
         .<span style="color:#bfbdb6">direction</span> <span style="color:#f29668">=</span> .<span style="color:#d2a6ff">out</span>,
     },
-};
-
-<span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>);
-
+};</pre>
+            <p>
+                For 8-bit colors, this is the max value.
+            </p>
+            <pre class="code-block"><span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>);</pre>
+            <p>
+                The apply() function (after applying the pin config) returns a struct with field names corresponding to the pin names specified in pin_config. However, my language server seems
+                to be blind to these so I redeclared them for the sake of code completion and highlighting.
+            </p>
+            <pre class="code-block">
 <span style="color:#ff8f40">pub</span> <span style="color:#ff8f40">fn</span> <span style="color:#ffb454">main</span>() <span style="color:#59c2ff">noreturn</span> {
-    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">pins</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pin_config</span>.<span style="color:#ffb454">apply</span>();
+<span class=highlight>    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">pins</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pin_config</span>.<span style="color:#ffb454">apply</span>();
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">red:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">red</span>;
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">green:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">green</span>;
-    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">blue</span>;
-
-    <span style="color:#bfbdb6">red</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">blue</span>;</span></pre>
+            <p>
+                Pin function could be set in the compile time pin config alongside other properties but requires knowing which PWM slice correspond to a certain GPIO so I set it here instead.
+                One slice covers two signals sharing the same clock (thus period) while can vary in duty cycle.
+            </p>
+            <pre class="code-block">
+<span class=highlight>    <span style="color:#bfbdb6">red</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
     <span style="color:#bfbdb6">blue</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
-    <span style="color:#bfbdb6">green</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);
+    <span style="color:#bfbdb6">green</span>.<span style="color:#ffb454">set_function</span>(.<span style="color:#d2a6ff">pwm</span>);</span>
 
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">blue</span>));
-    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue_red_pwm</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">blue_pwm</span>;
-    <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_wrap</span>(<span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">-</span> <span style="color:#d2a6ff">1</span>);
+    <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue_red_pwm</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">blue_pwm</span>;</pre>
+            <p>
+                This wrap looks like an off by 1 error but there is a reason for it to be this value. To be able to deliver a 100% duty cycle, the max color value (255) has to output digital high for the whole period.
+                That means the period can only be 255, not 256 as intuition would suggest, thus leaving the wrap value at 255 - 1.
+            </p>
+            <pre class="code-block">
+<span class=highlight>    <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_wrap</span>(<span style="color:#bfbdb6">max_level</span> <span style="color:#f29668">-</span> <span style="color:#d2a6ff">1</span>);</span>
     <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">set_clk_div</span>(.{ .<span style="color:#bfbdb6">frac</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">0</span>, .<span style="color:#bfbdb6">int</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">math</span>.<span style="color:#ffb454">maxInt</span>(<span style="color:#59c2ff">u8</span>) });
-    <span style="color:#bfbdb6">blue_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
-
+    <span style="color:#bfbdb6">blue_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);</pre>
+            <p>
+                Assert that these two pins share the same PWM slice as specified in the chip datasheet. I used microzig assert in favor of std.debug.assert, because the std implementaion uses
+                unreachable instead of panicking directly and I fear that could behave unexpectedly in release_small optimization mode that microzig uses by default.
+            </p>
+            <pre class="code-block">
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">red_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">red</span>));
-    <span style="color:#59c2ff">std</span>.<span style="color:#59c2ff">debug</span>.<span style="color:#ffb454">assert</span>(<span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#bfbdb6">slice_number</span> <span style="color:#f29668">==</span> <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#bfbdb6">slice_number</span>);
+<span class=highlight>    <span style="color:#59c2ff">microzig</span>.<span style="color:#ffb454">assert</span>(<span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#bfbdb6">slice_number</span> <span style="color:#f29668">==</span> <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#bfbdb6">slice_number</span>, .{});</span>
     <span style="color:#bfbdb6">red_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
 
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">green_pwm</span> <span style="color:#f29668">=</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">pwm</span>.<span style="color:#ffb454">get_pwm</span>(<span style="color:#f07178">@backingInt</span>(<span style="color:#bfbdb6">green</span>));
@@ -153,8 +190,12 @@
     <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">set_level</span>(<span style="color:#d2a6ff">0</span>);
 
     <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();
-    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();
-
+    <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();</pre>
+            <p>
+                Finally the color animation. I know I talked about a whole IoT solution but I might have changed my mind a little in the process hehe. As of now, the controller runs this hard-coded
+                color shifting animation using sines of offset phase (as of December 2026). 
+            </p>
+            <pre class="code-block">
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">step_ms</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">20</span>;
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">period_ms</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">20000</span>;
     <span style="color:#ff8f40">var</span> <span style="color:#bfbdb6">time_ms:</span> <span style="color:#59c2ff">u32</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">0</span>;
@@ -168,8 +209,47 @@
         <span style="color:#bfbdb6">time_ms</span> <span style="color:#f29668">=</span> (<span style="color:#bfbdb6">time_ms</span> <span style="color:#f29668">+</span> <span style="color:#bfbdb6">step_ms</span>) <span style="color:#f29668">%</span> <span style="color:#bfbdb6">period_ms</span>;
         <span style="color:#59c2ff">time</span>.<span style="color:#ffb454">sleep_ms</span>(<span style="color:#bfbdb6">step_ms</span>);
     }
-}
-            </pre>
+}</pre>
+            <p>
+                I tested it first on LEDs in a breadboard to make sure I'm not gonna blow the strip or my clumsy board smooth off. And it worked! Only flaw when connecting the real strip being the strip's red LEDs,
+                which shone much dimmer than the other two colors, failing to compose a color even remotely akin to white. This could be solved via some per-channel correction, however, I fear the overall brightness range would suffer even more if I adjusted green and blue
+                to the level of red. It was mostly success tho.
+            </p>
+            <img src="/assets/projects/led-strip-controller/controller-board.jpg" alt="controller-board-showcase">
+            <p>
+                So this works, yay! :D
+            </p>
+            <h2>Space for improvements</h2>
+            <p>
+                Having given up on the original idea of making the strip a IoT device, I still have a few ideas how to make it more interactive than the current hardcoded state. The most reachable one
+                is adding a potentiometer for each color channel to control their respective brightness. This would be fun and would allow for precise mixing so that you could display any color you want.
+                In addition to that I'm thinking of adding a switch between this "color mix" mode and HSV mode, meaning you could adjust e.g. the brightness with the exact same pots (well, the V pot in HSV).
+                This switch would also incorporate a bunch of predefined animated color modes such as the one currently harwired in.
+            </p>
+            <p>
+                That or I could revive the IoT dream. The thing I'm worried about in this scenario is the power consumption of the USB. Changing it to a data line would mean the computer it's connected to
+                would have to supply it with quite some current and I'm simply not a fan of that.
+            </p>
+            <p>
+            In either case, this is not the final state<span class="three-dots">...</span>
+            </p>
+            <h2>Epilogue</h2>
+            <p>
+                Yeah you don't really have to read this part. I've wanted to make this kind of post for a long time. And I finally did it. Even though I know this won't be followed by anything soon,
+                because I'm gonne be busy procrastinating and blaming uni for consuming my time, I feel at peace having done at least this one thing from my to-never-do list.
+            </p>
+            <p>
+                Last time a wrote someting was more than half a year ago, for my highschool finals, so that was quite hard to pick up on. I can sense the difference of flow when comparing the yapping part
+                and the tachnical part and almost feel like these shouldn't be in the same article and I hope the whole thing will make sense to the reader. Some sections are in my opinion more elaborate than
+                the ones that deserve it, given this a just a little noncomplicated project. Did you like it? I don't plan to yap this much in my upcoming (good joke heh) posts. 
+            </p>
+            <p>
+                I guess this is a good way to wrap up 2026.
+            </p>
+            <p>
+                Take care!<br>
+                (of dergs)
+            </p>
         </article>
     </main>
     <script src="/script/three-dots.js"></script>

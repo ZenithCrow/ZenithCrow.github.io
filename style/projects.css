@@ -12,6 +12,10 @@ main {
     border: 2px solid var(--primary-color);
 }
 
+h2 {
+    margin-top: 1.5em;
+}
+
 .heading-inline {
     display: inline;
     margin-right: 1em;
@@ -23,27 +27,42 @@ main {
 
 p {
     text-align: justify;
+
+    &.highlight {
+        background-color: #4e2857;
+    }
 }
 
 img, svg {
     display: block;
     margin: auto;
+    max-width: 100%;
 }
 
 pre.code-block {
     width: calc(100% - 2em);
     margin: 1em;
     overflow-x: scroll;
-    font-family: JetBrainsMono;
+    font-family: JetBrainsMono, monospace;
+    color: #bfbdb6;
+    background-color: #2a2830;
+
+    .highlight {
+        background-color: #4e2857;
+    }
+
+    & + p {
+        margin-top: 2em;
+    }
 }
 
-.inline-snippet {
-    background-color: #282840;
-    color: var(--primary-color);
-    padding: 5px;
-    border-radius: 5px;
-    /* font-family: HackNerdMono; */
-}
+/* .inline-snippet { */
+/*     background-color: #282840; */
+/*     color: var(--primary-color); */
+/*     padding: 5px; */
+/*     border-radius: 5px; */
+/*     font-family: HackNerdMono; */
+/* } */
 
 @media(max-width: 1150px) {
     body {
