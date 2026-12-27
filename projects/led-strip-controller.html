@@ -43,7 +43,7 @@
             <p>
                 Summed up, this is what led me to make my own controller for this LED strip. It would fix a lot of flaws the commercial controllers with remotes had. If you ignore the part that
                 my custom controller doesn't come with a remote, with this solution you'd get more precise color control, custom color modes, even color correction (if that is a problem - with this one yes),
-                or you could make it an IoT thingy. Seriously, I don't get why most of the LED strips I've come across don't let you control the color via a e.g. color wheel on the remote,
+                or you could make it an IoT thingy. Seriously, I don't get why most of the LED strips I've come across don't let you control the color via e.g. a color wheel on the remote,
                 and instead focus on giving you a ton of color "preset" buttons<span class="three-dots">...</span>
             </p>
             <h2>Short characteristics</h2>
@@ -72,7 +72,7 @@
             <p>
                 The microcontroller's gpio pins are nowhere near able to satisfy the current-hungry color channels. From that point up, I had already decided to employ a Rpi Pico 2, 
                 because I had been familiar with it for a while. It only outputs 3.3V digital on its gpios though. I found this N-channel MOSFET which should safely by able to deliver
-                1 amp at 3.3V gate to source. The gate is also connected to ground via a sufficiently large resistor to give it ground reference when the gpio is floating (pico booting).
+                1 amp at 3.3V gate to source. The gate is also connected to ground via a sufficiently large resistor to give it ground reference when the gpio is floating (Pico booting).
             </p>
             <svg width="340" height="280"><use href="/assets/projects/led-strip-controller/color-switch.svg#circuit"></use></svg>
             <p>
@@ -92,11 +92,11 @@
             </p>
             <p>
                 Microzig worked out of the box. Just type "zig build" and it pulls all its dependencies (Zig doesn't have a package repository and downloads the source 
-                from the specified urls), builds them and is able to output the required binary format right away (uf2 in this case). I really like this stack, because, on top of that, Pico enters
+                from the specified urls), builds them and is able to output the required binary format right away (uf2 in this case). I really like this stack, because, on top of all that, Pico enters
                 mass storage mode when you press the bootsel button and connect it via USB, and all you need to do to flash a program is just drag and drop the binary, 
-                it doesn't need any separate flasher. I just love this. The C/C++ stack worked pretty well, but only in its contained vscode extension, which took extremely long to download
-                the sdk for some reason. I don't use vscode anymore. Without it, you need to set up the sdk yourself. It's nothing tedious, I just want to glaze the Microzig project
-                for a little bit of time.
+                it doesn't need a separate flasher. I just love this. The C/C++ stack worked pretty well, but only in its contained vscode extension, which took extremely long to download
+                the sdk for some reason. Welp, I don't use vscode anymore. Without it, you need to set up the sdk yourself. It's nothing tedious, I just want to glaze the Microzig project
+                for a little bit.
             </p>
             <p>
                 Microzig has HAL support for a lot of microcontrollers, but the Rpi Pico series has by far the best support. 
@@ -157,7 +157,7 @@
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">green:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">green</span>;
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">blue:</span> <span style="color:#59c2ff">rp2xxx</span>.<span style="color:#59c2ff">gpio</span>.<span style="color:#59c2ff">Pin</span> <span style="color:#f29668">=</span> <span style="color:#bfbdb6">pins</span>.<span style="color:#bfbdb6">blue</span>;</span></pre>
             <p>
-                Pin function could be set in the compile time pin config alongside other properties but requires knowing which PWM slice correspond to a certain GPIO so I set it here instead.
+                Pin function could be set in the compile time pin config alongside other properties but requires knowing which PWM slice corresponds to a certain GPIO - so I set it here instead.
                 One slice covers two signals sharing the same clock (thus period) while can vary in duty cycle.
             </p>
             <pre class="code-block">
@@ -192,8 +192,8 @@
     <span style="color:#bfbdb6">blue_red_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();
     <span style="color:#bfbdb6">green_pwm</span>.<span style="color:#ffb454">slice</span>().<span style="color:#ffb454">enable</span>();</pre>
             <p>
-                Finally the color animation. I know I talked about a whole IoT solution but I might have changed my mind a little in the process hehe. As of now, the controller runs this hard-coded
-                color shifting animation using sines of offset phase (as of December 2026). 
+                Finally the color animation. I know I talked about a whole IoT solution but I might have changed my mind a little in the process hehe. As of now (December 2026), the controller runs this hard-coded
+                color shifting animation using sines of offset phase. 
             </p>
             <pre class="code-block">
     <span style="color:#ff8f40">const</span> <span style="color:#bfbdb6">step_ms</span> <span style="color:#f29668">=</span> <span style="color:#d2a6ff">20</span>;
@@ -223,7 +223,7 @@
             <p>
                 Having given up on the original idea of making the strip a IoT device, I still have a few ideas how to make it more interactive than the current hardcoded state. The most reachable one
                 is adding a potentiometer for each color channel to control their respective brightness. This would be fun and would allow for precise mixing so that you could display any color you want.
-                In addition to that I'm thinking of adding a switch between this "color mix" mode and HSV mode, meaning you could adjust e.g. the brightness with the exact same pots (well, the V pot in HSV).
+                In addition to that, I'm thinking of adding a switch between this "color mix" mode and HSV mode, meaning you could adjust e.g. the brightness with the exact same pots (well, the V pot in HSV).
                 This switch would also incorporate a bunch of predefined animated color modes such as the one currently harwired in.
             </p>
             <p>
@@ -236,12 +236,13 @@
             <h2>Epilogue</h2>
             <p>
                 Yeah you don't really have to read this part. I've wanted to make this kind of post for a long time. And I finally did it. Even though I know this won't be followed by anything soon,
-                because I'm gonne be busy procrastinating and blaming uni for consuming my time, I feel at peace having done at least this one thing from my to-never-do list.
+                because I'm gonna be busy procrastinating and blaming uni for consuming my time, I feel at peace having done at least this one thing from my to-never-do list.
             </p>
             <p>
                 Last time a wrote someting was more than half a year ago, for my highschool finals, so that was quite hard to pick up on. I can sense the difference of flow when comparing the yapping part
-                and the tachnical part and almost feel like these shouldn't be in the same article and I hope the whole thing will make sense to the reader. Some sections are in my opinion more elaborate than
-                the ones that deserve it, given this a just a little noncomplicated project. Did you like it? I don't plan to yap this much in my upcoming (good joke heh) posts. 
+                and the technical part and almost feel like these shouldn't be in the same article. I hope the whole thing will make sense to the reader. Some sections are in my opinion more elaborate than
+                the ones that actually deserve it, given this a just a little noncomplicated project and I spent a lot more time talking about its story. Did you like it? I don't plan to yap 
+                this much in my upcoming (good joke heh) posts. 
             </p>
             <p>
                 I guess this is a good way to wrap up 2026.
